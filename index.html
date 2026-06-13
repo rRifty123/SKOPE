@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skope - Video Chat</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-slate-900 text-white font-sans h-screen flex flex-col justify-between overflow-hidden">
+
+    <div id="authScreen" class="fixed inset-0 bg-slate-950 z-50 flex flex-col justify-center items-center p-6">
+        <h1 class="text-4xl font-black text-indigo-500 mb-2 tracking-wider">SKOPE</h1>
+        <p class="text-gray-400 mb-8">Connect with crystal clarity</p>
+        
+        <div class="w-full max-w-sm bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-xl space-y-4">
+            <div class="flex flex-col items-center mb-4">
+                <label class="cursor-pointer group flex flex-col items-center">
+                    <div class="w-20 h-20 rounded-full bg-slate-800 border-2 border-dashed border-slate-600 group-hover:border-indigo-500 flex items-center justify-center overflow-hidden mb-2">
+                        <i id="avatarPlaceholder" class="fa-solid fa-camera text-2xl text-gray-500"></i>
+                        <img id="avatarPreview" class="hidden w-full h-full object-cover">
+                    </div>
+                    <span class="text-xs text-gray-400">Upload Profile Picture</span>
+                    <input type="file" id="authPic" class="hidden" accept="image/*">
+                </label>
+            </div>
+            <input type="text" id="authName" placeholder="Full Name" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-indigo-500">
+            <input type="email" id="authEmail" placeholder="Email (Optional)" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-indigo-500">
+            <input type="password" id="authPassword" placeholder="Password" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-indigo-500">
+            
+            <button id="btnSignUp" class="w-full bg-indigo-600 hover:bg-indigo-500 font-semibold py-3 rounded-xl transition mt-2 shadow-lg shadow-indigo-600/20">Create Account</button>
+        </div>
+    </div>
+
+    <header class="bg-slate-950 border-b border-slate-800 px-4 py-3 flex justify-between items-center shadow-md">
+        <h2 id="appHeaderTitle" class="text-xl font-bold tracking-tight text-indigo-400">Contacts</h2>
+        <button id="btnOpenSearch" class="w-10 h-10 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center transition">
+            <i class="fa-solid fa-plus text-lg"></i>
+        </button>
+    </header>
+
+    <main class="flex-1 overflow-y-auto px-4 py-2 relative">
+        
+        <div id="searchModal" class="hidden fixed inset-x-4 top-16 bg-slate-900 border border-slate-700 rounded-2xl p-4 shadow-2xl z-40 space-y-3">
+            <div class="flex gap-2">
+                <input type="text" id="searchBar" placeholder="Search by name or email..." class="flex-1 bg-slate-850 border border-slate-700 rounded-xl px-4 py-2 text-sm focus:outline-none">
+                <button id="btnCloseSearch" class="px-3 text-gray-400 hover:text-white">Cancel</button>
+            </div>
+            <div id="searchResults" class="max-h-48 overflow-y-auto divide-y divide-slate-800">
+                </div>
+        </div>
+
+        <section id="panelContacts" class="space-y-2">
+            <p class="text-gray-500 text-center mt-12 text-sm">No contacts added yet. Tap the '+' button to search!</p>
+        </section>
+
+        <section id="panelRequests" class="hidden space-y-2">
+            <p class="text-gray-500 text-center mt-12 text-sm">No pending friend requests.</p>
+        </section>
+
+        <section id="panelAccount" class="hidden max-w-sm mx-auto space-y-6 pt-4">
+            <div class="flex flex-col items-center">
+                <div class="w-24 h-24 rounded-full bg-slate-800 border-2 border-indigo-500 overflow-hidden mb-3 relative group">
+                    <img id="accDisplayPic" src="https://via.placeholder.com/150" class="w-full h-full object-cover">
+                </div>
+                <p id="accDisplayEmail" class="text-xs text-gray-400"></p>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="text-xs text-gray-400 block mb-1">Display Name</label>
+                    <input type="text" id="accName" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-sm">
+                </div>
+                <div>
+                    <label class="text-xs text-gray-400 block mb-1">Change Password</label>
+                    <input type="password" id="accPassword" placeholder="••••••••" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-sm">
+                </div>
+                <button id="btnSaveAccount" class="w-full bg-emerald-600 hover:bg-emerald-500 font-semibold py-2.5 rounded-xl transition text-sm">Save Profile Changes</button>
+            </div>
+        </section>
+
+    </main>
+
+    <div id="chatOverlay" class="fixed inset-0 bg-slate-950 z-30 translate-x-full transition-transform duration-300 flex flex-col justify-between">
+        <header class="bg-slate-900 border-b border-slate-800 px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <button id="btnBackToMain" class="text-gray-400 hover:text-white mr-1 text-lg"><i class="fa-solid fa-arrow-left"></i></button>
+                <img id="chatUserPic" src="" class="w-10 h-10 rounded-full object-cover bg-slate-800">
+                <div>
+                    <h3 id="chatUserName" class="font-bold text-sm leading-tight"></h3>
+                    <span class="text-xs text-emerald-400">online</span>
+                </div>
+            </div>
+            <button id="btnInitiateCall" class="w-10 h-10 rounded-full bg-indigo-600/20 hover:bg-indigo-600/40 text-indigo-400 flex items-center justify-center transition">
+                <i class="fa-solid fa-video"></i>
+            </button>
+        </header>
+        <div id="chatMessageLog" class="flex-1 overflow-y-auto p-4 space-y-3 bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:16px_16px]">
+            </div>
+        <div class="p-3 bg-slate-900 border-t border-slate-800 flex gap-2 items-center">
+            <input type="text" id="chatInput" placeholder="Type a message..." class="flex-1 bg-slate-850 border border-slate-700 rounded-full px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500">
+            <button id="btnSendMessage" class="w-10 h-10 rounded-full bg-indigo-600 text-white flex items-center justify-center hover:bg-indigo-500 transition shadow-md">
+                <i class="fa-solid fa-paper-plane text-sm"></i>
+            </button>
+        </div>
+    </div>
+
+    <div id="videoCallScreen" class="hidden fixed inset-0 bg-black z-40 flex flex-col justify-between p-4">
+        
+        <div class="text-center mt-6 z-10">
+            <h2 id="callTargetName" class="text-xl font-bold tracking-wide">Calling...</h2>
+            <p id="callStatusText" class="text-sm text-gray-400 mt-1">Connecting peer-to-peer</p>
+        </div>
+
+        <div class="absolute inset-0 w-full h-full flex flex-col md:flex-row justify-center items-center gap-0 bg-slate-950">
+            <video id="remoteVideo" class="w-full h-full object-cover" autoplay playsinline></video>
+            <video id="localVideo" class="absolute top-4 right-4 w-32 h-44 object-cover rounded-xl border border-slate-700 shadow-2xl z-20 transform transition-all" autoplay playsinline muted></video>
+        </div>
+
+        <div class="w-full max-w-sm mx-auto bg-slate-900/80 backdrop-blur-md border border-slate-800 p-4 rounded-3xl flex justify-around items-center z-10 mb-6 shadow-2xl">
+            <button id="btnToggleMute" class="w-12 h-12 rounded-full bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center transition text-lg">
+                <i class="fa-solid fa-microphone"></i>
+            </button>
+            <button id="btnToggleCam" class="w-12 h-12 rounded-full bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center transition text-lg">
+                <i class="fa-solid fa-video"></i>
+            </button>
+            <button id="btnMinimizeCall" class="w-12 h-12 rounded-full bg-amber-600 hover:bg-amber-500 text-white flex items-center justify-center transition text-lg" title="Minimize">
+                <i class="fa-solid fa-minimize"></i>
+            </button>
+            <button id="btnHangup" class="w-14 h-14 rounded-full bg-red-600 hover:bg-red-500 text-white flex items-center justify-center transition text-xl shadow-lg shadow-red-600/30">
+                <i class="fa-solid fa-phone-slash"></i>
+            </button>
+        </div>
+    </div>
+
+    <div id="minimizedCallBar" class="hidden fixed top-2 left-1/2 -translate-x-1/2 bg-indigo-600 text-white px-4 py-2 rounded-full text-xs font-bold items-center gap-2 cursor-pointer z-50 animate-bounce shadow-lg">
+        <i class="fa-solid fa-circle-dot text-rose-400 animate-pulse"></i> Call Active - Click to Return
+    </div>
+
+    <nav class="bg-slate-950 border-t border-slate-800 flex justify-around py-3 text-gray-500 text-xs">
+        <button id="tabContactsBtn" class="flex flex-col items-center gap-1 text-indigo-400 font-semibold transition">
+            <i class="fa-solid fa-address-book text-xl"></i>
+            <span>Contacts</span>
+        </button>
+        <button id="tabRequestsBtn" class="flex flex-col items-center gap-1 hover:text-white transition relative">
+            <i class="fa-solid fa-user-plus text-xl"></i>
+            <span>Requests</span>
+            <span id="badgeRequestCount" class="hidden absolute top-0 right-3 w-4 h-4 bg-red-500 text-[10px] text-white rounded-full flex items-center justify-center font-bold">0</span>
+        </button>
+        <button id="tabAccountBtn" class="flex flex-col items-center gap-1 hover:text-white transition">
+            <i class="fa-solid fa-circle-user text-xl"></i>
+            <span>Account</span>
+        </button>
+    </nav>
+
+    <script type="module">
+        // Import Module Components from production CDNs 
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, updateProfile, updatePassword, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, updateDoc, collection, addDoc, query, where, onSnapshot, getDocs, or, and } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js";
+
+        // Your exact Firebase project parameters
+        const firebaseConfig = {
+            apiKey: "AIzaSyB_E43AyACALVyFgD7R7DO5fLrvYQDHsxk",
+            authDomain: "skope-16f1f.firebaseapp.com",
+            projectId: "skope-16f1f",
+            storageBucket: "skope-16f1f.firebasestorage.app",
+            messagingSenderId: "136968607828",
+            appId: "1:136968607828:web:efe924acaa12476941b5c1",
+            measurementId: "G-9YFQD3B9BE"
+        };
+
+        // Initialize Native Instances
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const storage = getStorage(app);
+
+        // Core Global States
+        let currentUser = null;
+        let activeChatChannelId = null;
+        let localMediaStream = null;
+        let peerConnectionInstance = null;
+        let selectedFileBlob = null;
+
+        // Ice Configuration mapping servers for WebRTC cross platform handshaking
+        const iceConfiguration = {
+            iceServers: [
+                { urls: ['stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] }
+            ]
+        };
+
+        /* --- AUTHENTICATION & IMAGE PROFILE FLOWS --- */
+        const authPicInput = document.getElementById('authPic');
+        authPicInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                selectedFileBlob = file;
+                document.getElementById('avatarPlaceholder').classList.add('hidden');
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const preview = document.getElementById('avatarPreview');
+                    preview.src = event.target.result;
+                    preview.classList.remove('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        document.getElementById('btnSignUp').addEventListener('click', async () => {
+            const name = document.getElementById('authName').value.trim();
+            const email = document.getElementById('authEmail').value.trim();
+            const password = document.getElementById('authPassword').value;
+
+            if(!name || !password) return alert('Name and Password fields are explicitly required!');
+
+            try {
+                let userCreds;
+                // If email is blank, fallback to modern Firebase Anonymous Session mapping 
+                if (email === "") {
+                    userCreds = await signInAnonymously(auth);
+                } else {
+                    userCreds = await createUserWithEmailAndPassword(auth, email, password);
+                }
+                
+                let imageUrl = "https://via.placeholder.com/150";
+                if (selectedFileBlob) {
+                    const storagePathRef = ref(storage, `avatars/${userCreds.user.uid}_${Date.now()}`);
+                    await uploadBytes(storagePathRef, selectedFileBlob);
+                    imageUrl = await getDownloadURL(storagePathRef);
+                }
+
+                currentUser = { uid: userCreds.user.uid, name, email: email || 'Anonymous Session', profilePic: imageUrl };
+                
+                // Write user database entry object
+                await setDoc(doc(db, "users", currentUser.uid), currentUser);
+                
+                document.getElementById('authScreen').classList.add('hidden');
+                bootstrapAppListeners();
+
+            } catch (err) {
+                alert(`Authentication Error Execution Fault: ${err.message}`);
+            }
+        });
+
+        /* --- NAVIGATION INTERFACES ENGINE --- */
+        const tabs = {
+            contacts: { btn: document.getElementById('tabContactsBtn'), view: document.getElementById('panelContacts'), title: "Contacts" },
+            requests: { btn: document.getElementById('tabRequestsBtn'), view: document.getElementById('panelRequests'), title: "Friend Requests" },
+            account: { btn: document.getElementById('tabAccountBtn'), view: document.getElementById('panelAccount'), title: "Account Settings" }
+        };
+
+        Object.keys(tabs).forEach(key => {
+            tabs[key].btn.addEventListener('click', () => {
+                Object.keys(tabs).forEach(k => {
+                    tabs[k].view.classList.add('hidden');
+                    tabs[k].btn.classList.remove('text-indigo-400', 'font-semibold');
+                    tabs[k].btn.classList.add('text-gray-500');
+                });
+                tabs[key].view.classList.remove('hidden');
+                tabs[key].btn.classList.add('text-indigo-400', 'font-semibold');
+                document.getElementById('appHeaderTitle').innerText = tabs[key].title;
+            });
+        });
+
+        /* --- FRIENDS SEARCH AND REQUEST MANAGEMENT PIPELINE --- */
+        document.getElementById('btnOpenSearch').addEventListener('click', () => {
+            document.getElementById('searchModal').classList.toggle('hidden');
+        });
+        document.getElementById('btnCloseSearch').addEventListener('click', () => {
+            document.getElementById('searchModal').classList.add('hidden');
+        });
+
+        document.getElementById('searchBar').addEventListener('input', async (e) => {
+            const queryVal = e.target.value.toLowerCase().trim();
+            if(!queryVal) return;
+            
+            const q = query(collection(db, "users"));
+            const snapshot = await getDocs(q);
+            const resultsDiv = document.getElementById('searchResults');
+            resultsDiv.innerHTML = "";
+
+            snapshot.forEach(docSnap => {
+                const userData = docSnap.data();
+                if(userData.uid === currentUser.uid) return; // Skip own name
+                
+                if(userData.name.toLowerCase().includes(queryVal)) {
+                    const row = document.createElement('div');
+                    row.className = "flex justify-between items-center py-3";
+                    row.innerHTML = `
+                        <div class="flex items-center gap-3">
+                            <img src="${userData.profilePic}" class="w-8 h-8 rounded-full object-cover">
+                            <span class="text-sm font-medium">${userData.name}</span>
+                        </div>
+                        <button class="bg-indigo-600 text-xs px-3 py-1.5 rounded-lg font-bold" data-id="${userData.uid}">Add</button>
+                    `;
+                    row.querySelector('button').addEventListener('click', async (btnEvt) => {
+                        await addDoc(collection(db, "requests"), {
+                            senderId: currentUser.uid,
+                            senderName: currentUser.name,
+                            senderPic: currentUser.profilePic,
+                            receiverId: userData.uid,
+                            status: "pending"
+                        });
+                        alert('Friend Request Transmitted Successfully!');
+                        document.getElementById('searchModal').classList.add('hidden');
+                    });
+                    resultsDiv.appendChild(row);
+                }
+            });
+        });
+
+        /* --- APP STATE SUBSCRIPTION SYNC (FIRESTORE) --- */
+        function bootstrapAppListeners() {
+            // Setup account view information
+            document.getElementById('accDisplayPic').src = currentUser.profilePic;
+            document.getElementById('accDisplayEmail').innerText = currentUser.email;
+            document.getElementById('accName').value = currentUser.name;
+
+            // Monitor Incoming Requests
+            const qRequests = query(collection(db, "requests"), where("receiverId", "==", currentUser.uid), where("status", "==", "pending"));
+            onSnapshot(qRequests, (snapshot) => {
+                const reqPanel = document.getElementById('panelRequests');
+                const badge = document.getElementById('badgeRequestCount');
+                reqPanel.innerHTML = "";
+                
+                if(snapshot.size > 0) {
+                    badge.innerText = snapshot.size;
+                    badge.classList.remove('hidden');
+                } else {
+                    badge.classList.add('hidden');
+                    reqPanel.innerHTML = `<p class="text-gray-500 text-center mt-12 text-sm">No pending friend requests.</p>`;
+                }
+
+                snapshot.forEach(docSnap => {
+                    const reqData = docSnap.data();
+                    const item = document.createElement('div');
+                    item.className = "bg-slate-850 p-3 rounded-xl border border-slate-800 flex justify-between items-center";
+                    item.innerHTML = `
+                        <div class="flex items-center gap-3">
+                            <img src="${reqData.senderPic}" class="w-10 h-10 rounded-full object-cover">
+                            <div><h4 class="text-sm font-semibold">${reqData.senderName}</h4><span class="text-xs text-gray-400">wants to connect</span></div>
+                        </div>
+                        <div class="flex gap-2">
+                            <button class="bg-emerald-600 px-3 py-1 rounded-lg text-xs font-bold btn-accept">Accept</button>
+                        </div>
+                    `;
+                    item.querySelector('.btn-accept').addEventListener('click', async () => {
+                        await updateDoc(doc(db, "requests", docSnap.id), { status: "accepted" });
+                    });
+                    reqPanel.appendChild(item);
+                });
+            });
+
+            // Monitor Confirmed Contacts List Panel View Data 
+            const qContacts = query(collection(db, "requests"), where("status", "==", "accepted"));
+            onSnapshot(qContacts, async (snapshot) => {
+                const contactPanel = document.getElementById('panelContacts');
+                contactPanel.innerHTML = "";
+                let contactsFound = false;
+
+                snapshot.forEach(docSnap => {
+                    const reqData = docSnap.data();
+                    let targetUser = null;
+                    
+                    if (reqData.senderId === currentUser.uid) {
+                        targetUser = { uid: reqData.receiverId, name: "Contact Connection", pic: "https://via.placeholder.com/150" };
+                    } else if (reqData.receiverId === currentUser.uid) {
+                        targetUser = { uid: reqData.senderId, name: reqData.senderName, pic: reqData.senderPic };
+                    }
+
+                    if(targetUser) {
+                        contactsFound = true;
+                        const card = document.createElement('div');
+                        card.className = "bg-slate-850 p-4 rounded-xl border border-slate-800 flex items-center gap-4 cursor-pointer hover:bg-slate-800 transition shadow-sm";
+                        card.innerHTML = `
+                            <img src="${targetUser.pic}" class="w-12 h-12 rounded-full object-cover bg-slate-700">
+                            <div class="flex-1">
+                                <h3 class="font-bold text-sm text-slate-200">${targetUser.name}</h3>
+                                <p class="text-xs text-slate-400 truncate">Tap to message and call...</p>
+                            </div>
+                        `;
+                        card.addEventListener('click', () => openMessengerInterface(targetUser));
+                        contactPanel.appendChild(card);
+                    }
+                });
+
+                if(!contactsFound) {
+                    contactPanel.innerHTML = `<p class="text-gray-500 text-center mt-12 text-sm">No contacts added yet. Tap the '+' button to search!</p>`;
+                }
+            });
+
+            // Global Call Line Monitor Receiver hook
+            onSnapshot(collection(db, "calls"), (snapshot) => {
+                snapshot.docChanges().forEach(change => {
+                    if (change.type === "added") {
+                        const callData = change.doc.data();
+                        if (callData.receiverId === currentUser.uid && !peerConnectionInstance) {
+                            if (confirm(`Incoming video call execution line from peer connection setup. Accept call stream?`)) {
+                                answerIncomingCallHook(change.doc.id, callData);
+                            }
+                        }
+                    }
+                });
+            });
+        }
+
+        /* --- WHATSAPP STYLE TEXT SYSTEM --- */
+        function openMessengerInterface(targetUser) {
+            document.getElementById('chatUserName').innerText = targetUser.name;
+            document.getElementById('chatUserPic').src = targetUser.pic;
+            document.getElementById('chatOverlay').classList.remove('translate-x-full');
+            
+            // Channel ID calculation logic sorting string representations alpha-numerically
+            activeChatChannelId = currentUser.uid < targetUser.uid ? `${currentUser.uid}_${targetUser.uid}` : `${targetUser.uid}_${currentUser.uid}`;
+            
+            const qMessages = query(collection(db, "chats", activeChatChannelId, "messages"));
+            onSnapshot(qMessages, (snapshot) => {
+                const log = document.getElementById('chatMessageLog');
+                log.innerHTML = "";
+                snapshot.forEach(msgDoc => {
+                    const data = msgDoc.data();
+                    const isMe = data.senderId === currentUser.uid;
+                    const container = document.createElement('div');
+                    container.className = `flex w-full ${isMe ? 'justify-end' : 'justify-start'}`;
+                    container.innerHTML = `
+                        <div class="${isMe ? 'bg-indigo-600 text-white rounded-br-none' : 'bg-slate-800 text-slate-100 rounded-bl-none'} max-w-xs px-3.5 py-2 rounded-2xl text-sm shadow-sm">
+                            <p>${data.message}</p>
+                        </div>
+                    `;
+                    log.appendChild(container);
+                });
+                log.scrollTop = log.scrollHeight;
+            });
+
+            // Action triggers 
+            document.getElementById('btnSendMessage').onclick = async () => {
+                const input = document.getElementById('chatInput');
+                if(!input.value.trim()) return;
+                await addDoc(collection(db, "chats", activeChatChannelId, "messages"), {
+                    senderId: currentUser.uid,
+                    message: input.value.trim(),
+                    timestamp: Date.now()
+                });
+                input.value = "";
+            };
+
+            document.getElementById('btnInitiateCall').onclick = () => {
+                initializeOutboundCall(targetUser);
+            };
+        }
+
+        document.getElementById('btnBackToMain').addEventListener('click', () => {
+            document.getElementById('chatOverlay').classList.add('translate-x-full');
+        });
+
+        /* --- WEBRTC CORE INTERACTION AUDIO/VIDEO HANDLING SYSTEM --- */
+        async function captureMediaStreams() {
+            localMediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+            document.getElementById('localVideo').srcObject = localMediaStream;
+        }
+
+        async function initializeOutboundCall(targetUser) {
+            document.getElementById('callTargetName').innerText = targetUser.name;
+            document.getElementById('videoCallScreen').classList.remove('hidden');
+            
+            await captureMediaStreams();
+            peerConnectionInstance = new RTCPeerConnection(iceConfiguration);
+            
+            localMediaStream.getTracks().forEach(track => peerConnectionInstance.addTrack(track, localMediaStream));
+
+            peerConnectionInstance.ontrack = (event) => {
+                document.getElementById('remoteVideo').srcObject = event.streams[0];
+            };
+
+            const callDocRef = await addDoc(collection(db, "calls"), {
+                senderId: currentUser.uid,
+                receiverId: targetUser.uid,
+                status: "ringing"
+            });
+
+            // Listen for Remote Peer Answer 
+            onSnapshot(doc(db, "calls", callDocRef.id), (snapshot) => {
+                const data = snapshot.data();
+                if (data?.answer && !peerConnectionInstance.currentRemoteDescription) {
+                    const rtcAnswer = new RTCSessionDescription(data.answer);
+                    peerConnectionInstance.setRemoteDescription(rtcAnswer);
+                    document.getElementById('callStatusText').innerText = "Connected & Active";
+                }
+            });
+
+            const offerDescription = await peerConnectionInstance.createOffer();
+            await peerConnectionInstance.setLocalDescription(offerDescription);
+
+            await updateDoc(doc(db, "calls", callDocRef.id), {
+                offer: { type: offerDescription.type, sdp: offerDescription.sdp }
+            });
+        }
+
+        async function answerIncomingCallHook(callId, callData) {
+            document.getElementById('callTargetName').innerText = "Incoming Peer Stream";
+            document.getElementById('videoCallScreen').classList.remove('hidden');
+
+            await captureMediaStreams();
+            peerConnectionInstance = new RTCPeerConnection(iceConfiguration);
+
+            localMediaStream.getTracks().forEach(track => peerConnectionInstance.addTrack(track, localMediaStream));
+
+            peerConnectionInstance.ontrack = (event) => {
+                document.getElementById('remoteVideo').srcObject = event.streams[0];
+            };
+
+            const rtcOffer = new RTCSessionDescription(callData.offer);
+            await peerConnectionInstance.setRemoteDescription(rtcOffer);
+
+            const answerDescription = await peerConnectionInstance.createAnswer();
+            await peerConnectionInstance.setLocalDescription(answerDescription);
+
+            await updateDoc(doc(db, "calls", callId), {
+                answer: { type: answerDescription.type, sdp: answerDescription.sdp },
+                status: "connected"
+            });
+            document.getElementById('callStatusText').innerText = "Connected & Active";
+        }
+
+        /* --- CONTROL BUTTON FUNCTIONS (MUTE, CAM, HANGUP, MINIMIZE) --- */
+        let audioMuted = false;
+        document.getElementById('btnToggleMute').addEventListener('click', () => {
+            audioMuted = !audioMuted;
+            localMediaStream.getAudioTracks()[0].enabled = !audioMuted;
+            document.getElementById('btnToggleMute').innerHTML = audioMuted ? `<i class="fa-solid fa-microphone-slash text-red-500"></i>` : `<i class="fa-solid fa-microphone"></i>`;
+        });
+
+        let cameraOff = false;
+        document.getElementById('btnToggleCam').addEventListener('click', () => {
+            cameraOff = !cameraOff;
+            localMediaStream.getVideoTracks()[0].enabled = !cameraOff;
+            document.getElementById('btnToggleCam').innerHTML = cameraOff ? `<i class="fa-solid fa-video-slash text-red-500"></i>` : `<i class="fa-solid fa-video"></i>`;
+        });
+
+        // Hide overlay but do not close network execution hooks
+        document.getElementById('btnMinimizeCall').addEventListener('click', () => {
+            document.getElementById('videoCallScreen').classList.add('hidden');
+            document.getElementById('minimizedCallBar').classList.remove('hidden');
+            document.getElementById('minimizedCallBar').classList.add('flex');
+        });
+
+        document.getElementById('minimizedCallBar').addEventListener('click', () => {
+            document.getElementById('videoCallScreen').classList.remove('hidden');
+            document.getElementById('minimizedCallBar').classList.add('hidden');
+        });
+
+        // Drop Streams cleanly
+        document.getElementById('btnHangup').addEventListener('click', () => {
+            if(peerConnectionInstance) peerConnectionInstance.close();
+            if(localMediaStream) localMediaStream.getTracks().forEach(track => track.stop());
+            
+            peerConnectionInstance = null;
+            localMediaStream = null;
+            
+            document.getElementById('videoCallScreen').classList.add('hidden');
+            document.getElementById('minimizedCallBar').classList.add('hidden');
+            alert('Call Ended.');
+        });
+
+        /* --- SAVE ACCOUNT CONFIG UPDATE --- */
+        document.getElementById('btnSaveAccount').addEventListener('click', async () => {
+            const updatedName = document.getElementById('accName').value.trim();
+            const updatedPass = document.getElementById('accPassword').value;
+
+            try {
+                if(updatedName) {
+                    await updateDoc(doc(db, "users", currentUser.uid), { name: updatedName });
+                    currentUser.name = updatedName;
+                }
+                if(updatedPass && auth.currentUser) {
+                    await updatePassword(auth.currentUser, updatedPass);
+                }
+                alert('Profile details successfully updated!');
+            } catch(e) {
+                alert(`Error saving updates: ${e.message}`);
+            }
+        });
+    </script>
+</body>
+</html>
